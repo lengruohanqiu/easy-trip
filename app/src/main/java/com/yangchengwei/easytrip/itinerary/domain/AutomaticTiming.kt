@@ -12,12 +12,7 @@ internal const val TIMING_MISSING_ANCHOR = "前站时间待定，请调整"
 /** A provisional estimate only, never a replacement for a route service result. */
 internal fun estimatedTravelSeconds(distanceMeters: Double, mode: TransportMode): Int {
     if (distanceMeters < 1.0) return 0
-    val (metersPerMinute, overheadMinutes) = when (mode) {
-        TransportMode.WALK -> 75.0 to 0
-        TransportMode.TAXI, TransportMode.DRIVE -> 500.0 to 5
-        TransportMode.TRANSIT -> 330.0 to 10
-    }
-    return (ceil(distanceMeters * 1.3 / metersPerMinute).toLong() + overheadMinutes)
+    return (ceil(distanceMeters * mode.detourFactor / mode.speedMetersPerMinute).toLong() + mode.overheadMinutes)
         .coerceAtMost(Int.MAX_VALUE.toLong() / 60).toInt() * 60
 }
 

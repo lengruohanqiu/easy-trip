@@ -775,9 +775,3 @@ private fun WorkspaceOverlayContent(
     }
 }
 
-private fun TransportMode.label() = when (this) {
-    TransportMode.WALK -> "步行"
-    TransportMode.TAXI -> "打车"
-    TransportMode.DRIVE -> "驾车"
-    TransportMode.TRANSIT -> "公交"
-}

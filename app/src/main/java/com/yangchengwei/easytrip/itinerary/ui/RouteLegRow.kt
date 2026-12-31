@@ -327,9 +327,4 @@ private fun RouteLegConnector(
     }
 }
 
-private fun RouteLegUi.modeLabel() = when (mode) {
-    TransportMode.WALK -> "步行"
-    TransportMode.TAXI -> "打车"
-    TransportMode.DRIVE -> "驾车"
-    TransportMode.TRANSIT -> "公交"
-}
+private fun RouteLegUi.modeLabel() = mode.label

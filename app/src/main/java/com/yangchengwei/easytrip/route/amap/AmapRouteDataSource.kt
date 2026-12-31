@@ -61,7 +61,7 @@ class AmapRouteDataSource(
                     override fun onWalkRouteSearched(result: WalkRouteResult?, code: Int) = listener(Result.success(RouteCallback("WALK_ROUTE", code, result?.paths)))
                     override fun onDriveRouteSearched(result: DriveRouteResult?, code: Int) = listener(Result.success(RouteCallback("DRIVE_ROUTE", code, result?.paths)))
                     override fun onBusRouteSearched(result: BusRouteResult?, code: Int) = listener(Result.success(RouteCallback("TRANSIT_ROUTE", code, result?.paths)))
-                    override fun onRideRouteSearched(result: RideRouteResult?, code: Int) = Unit
+                    override fun onRideRouteSearched(result: RideRouteResult?, code: Int) = listener(Result.success(RouteCallback("RIDE_ROUTE", code, result?.paths)))
                 })
             }
             override fun clear() = routeSearch.setRouteSearchListener(null)
@@ -70,6 +70,7 @@ class AmapRouteDataSource(
                     is RouteSearch.WalkRouteQuery -> routeSearch.calculateWalkRouteAsyn(query)
                     is RouteSearch.DriveRouteQuery -> routeSearch.calculateDriveRouteAsyn(query)
                     is RouteSearch.BusRouteQuery -> routeSearch.calculateBusRouteAsyn(query)
+                    is RouteSearch.RideRouteQuery -> routeSearch.calculateRideRouteAsyn(query)
                     else -> error("Unsupported route query")
                 }
             }
@@ -92,6 +93,7 @@ class AmapRouteDataSource(
             RouteMode.TRANSIT -> RouteSearch.BusRouteQuery(fromAndTo, RouteSearch.BUS_DEFAULT, requireNotNull(request.originCity), 0).apply {
                 request.destinationCity?.takeIf(String::isNotBlank)?.let(::setCityd)
             }
+            RouteMode.RIDE -> RouteSearch.RideRouteQuery(fromAndTo, 0)
         }
     }
     private fun GeoPoint.toAmap() = LatLonPoint(latitude, longitude)
@@ -113,6 +115,7 @@ internal fun routePathPoints(path: Path): List<GeoPoint> {
     val points = if (top.size >= 2) top else when (path) {
         is com.amap.api.services.route.WalkPath -> path.steps.orEmpty().flatMap { it.polyline.orEmpty() }
         is com.amap.api.services.route.DrivePath -> path.steps.orEmpty().flatMap { it.polyline.orEmpty() }
+        is com.amap.api.services.route.RidePath -> path.steps.orEmpty().flatMap { it.polyline.orEmpty() }
         is com.amap.api.services.route.BusPath -> {
             // Do not connect walking points across an unrepresented rail or taxi segment.
             if (path.steps.orEmpty().any { it.railway != null || it.taxi != null }) return emptyList()

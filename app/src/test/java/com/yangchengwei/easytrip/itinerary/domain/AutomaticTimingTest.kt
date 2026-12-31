@@ -25,6 +25,6 @@ class AutomaticTimingTest {
         assertEquals(480, estimatedTravelSeconds(1_000.0, TransportMode.DRIVE))
         assertEquals(480, estimatedTravelSeconds(1_000.0, TransportMode.TAXI))
         assertEquals(840, estimatedTravelSeconds(1_000.0, TransportMode.TRANSIT))
-        TransportMode.entries.forEach { assertEquals(0, estimatedTravelSeconds(0.0, it)) }
+        TransportMode.BUILT_IN.forEach { assertEquals(0, estimatedTravelSeconds(0.0, it)) }
     }
 }

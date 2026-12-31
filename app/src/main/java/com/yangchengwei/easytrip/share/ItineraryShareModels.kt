@@ -65,9 +65,4 @@ fun buildShareTrip(trip: TripWithDays, snapshots: List<DayMapSnapshot>): ShareTr
         })
     },
 )
-internal fun TransportMode.shareLabel() = when (this) {
-    TransportMode.WALK -> "步行"
-    TransportMode.TAXI -> "打车"
-    TransportMode.DRIVE -> "驾车"
-    TransportMode.TRANSIT -> "公交"
-}
+internal fun TransportMode.shareLabel() = label

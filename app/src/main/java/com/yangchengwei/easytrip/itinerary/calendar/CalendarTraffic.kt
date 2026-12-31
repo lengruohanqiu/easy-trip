@@ -32,13 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yangchengwei.easytrip.core.model.TransportMode
 
-internal fun CalendarTransfer.modeLabel() = when (mode) {
-    TransportMode.WALK -> "步行"
-    TransportMode.DRIVE -> "驾车"
-    TransportMode.TAXI -> "打车"
-    TransportMode.TRANSIT -> "公交"
-    null -> "交通"
-}
+internal fun CalendarTransfer.modeLabel() = mode?.label ?: "交通"
 
 internal fun CalendarTransfer.summary(compact: Boolean = false) =
     "${modeLabel()} · ${minutes?.let { "约$it${if (compact) "分" else "分钟"}" } ?: "耗时待定"}"

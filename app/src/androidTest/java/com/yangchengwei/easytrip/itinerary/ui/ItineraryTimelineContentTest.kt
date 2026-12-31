@@ -635,8 +635,8 @@ class ItineraryTimelineContentTest {
                 Column {
                     expected.keys.forEach { mode ->
                         RouteLegContent(
-                            leg = routeLeg(mode.name, RouteStatus.SUCCESS, mode = mode),
-                            modifier = Modifier.testTag("route-mode-${mode.name}"),
+                            leg = routeLeg(mode.key, RouteStatus.SUCCESS, mode = mode),
+                            modifier = Modifier.testTag("route-mode-${mode.key}"),
                         )
                     }
                 }
@@ -644,7 +644,7 @@ class ItineraryTimelineContentTest {
         }
 
         expected.forEach { (mode, colors) ->
-            val pixels = compose.onNodeWithTag("route-mode-${mode.name}").captureToImage().toPixelMap()
+            val pixels = compose.onNodeWithTag("route-mode-${mode.key}").captureToImage().toPixelMap()
             assertTrue("mode=$mode expected background=${colors.second}", pixelsContains(pixels, colors.second))
             assertTrue("mode=$mode expected foreground=${colors.first}", pixelsContains(pixels, colors.first))
         }

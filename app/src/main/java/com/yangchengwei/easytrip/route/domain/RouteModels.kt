@@ -2,7 +2,7 @@ package com.yangchengwei.easytrip.route.domain
 
 import com.yangchengwei.easytrip.core.model.GeoPoint
 
-enum class RouteMode { WALK, DRIVE, TRANSIT }
+enum class RouteMode { WALK, DRIVE, TRANSIT, RIDE }
 
 data class RouteRequest(
     val origin: GeoPoint,

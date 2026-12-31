@@ -14,8 +14,8 @@ class Converters {
  @TypeConverter fun stringToTimeMode(v: String): TimeMode = TimeMode.valueOf(v)
  @TypeConverter fun travelModeToString(v: TravelMode): String = v.name
  @TypeConverter fun stringToTravelMode(v: String): TravelMode = TravelMode.valueOf(v)
- @TypeConverter fun transportModeToString(v: TransportMode?): String? = v?.name
- @TypeConverter fun stringToTransportMode(v: String?): TransportMode? = v?.let(TransportMode::valueOf)
+ @TypeConverter fun transportModeToString(v: TransportMode?): String? = v?.serialize()
+ @TypeConverter fun stringToTransportMode(v: String?): TransportMode? = v?.let(TransportMode::deserialize)
  @TypeConverter fun routeStatusToString(v: RouteStatus): String = v.name
  @TypeConverter fun stringToRouteStatus(v: String): RouteStatus = RouteStatus.valueOf(v)
  @TypeConverter fun routeErrorKindToString(v: RouteErrorKind?): String? = v?.name

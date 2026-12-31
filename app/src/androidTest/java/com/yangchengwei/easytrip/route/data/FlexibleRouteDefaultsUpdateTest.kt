@@ -42,7 +42,7 @@ class FlexibleRouteDefaultsUpdateTest {
             val id = "auto-$status"
             originals[id] = seed(db, id, TravelMode.FLEXIBLE, TransportMode.TRANSIT, null, status)
         }
-        for (mode in TransportMode.entries) {
+        for (mode in TransportMode.BUILT_IN) {
             val id = "manual-$mode"
             originals[id] = seed(db, id, TravelMode.FLEXIBLE, TransportMode.TRANSIT, mode)
         }
