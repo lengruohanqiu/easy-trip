@@ -78,6 +78,12 @@ android {
         buildConfigField("String", "SOURCE_STATE", "\"$sourceState\"")
     }
     signingConfigs {
+        create("ciDebug") {
+            storeFile = rootProject.file("ci/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (releaseSigningConfigured) {
             create("release") {
                 storeFile = rootProject.file(releaseStoreFile!!)
@@ -88,6 +94,9 @@ android {
         }
     }
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("ciDebug")
+        }
         release {
             isDebuggable = false
             isMinifyEnabled = false
