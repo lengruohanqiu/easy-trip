@@ -20,6 +20,20 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Configure fixed debug signing and AMap API key
+        env:
+          AMAP_API_KEY: ${{ secrets.AMAP_API_KEY }}
+        run: |
+          if [ -z "$AMAP_API_KEY" ]; then
+            echo "::error::Missing AMAP_API_KEY secret. Add it in Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          printf 'AMAP_API_KEY=%s\n' "$AMAP_API_KEY" > local.properties
+          mkdir -p "$HOME/.android"
+          cp -f ci/debug.keystore "$HOME/.android/debug.keystore"
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" \
+            -storepass android -alias androiddebugkey | grep 'SHA1:'
+
       - name: Install Android platform 36 and build tools
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"

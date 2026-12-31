@@ -62,6 +62,17 @@ class ShareImageRenderer(
             ops += DrawOp(top - 1, top + layout.height + 1) { c -> c.save();c.translate(x,top);layout.draw(c);c.restore() }
             return layout.height.toFloat()
         }
+        fun drawCenteredText(value: String, top: Float, width: Float, size: Float, color: Int = ink, bold: Boolean = false): Float {
+            if (value.length > 100_000) throw ShareImageTooLongException()
+            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = size; this.color = color
+                typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
+            }
+            val layout = StaticLayout.Builder.obtain(value,0,value.length,paint,width.toInt().coerceAtLeast(1))
+                .setAlignment(Layout.Alignment.ALIGN_CENTER).setIncludePad(false).setLineSpacing(size*.35f,1f).build()
+            ops += DrawOp(top - 1, top + layout.height + 1) { c -> c.save();c.translate(24f,top);layout.draw(c);c.restore() }
+            return layout.height.toFloat()
+        }
         fun badge(number: String, x: Float, top: Float, color: Int, size: Float = 19f) {
             drawRect(x,top,size,size,color,size/2)
             val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color=Color.WHITE;textSize=if(number.length>2)8f else 10f;textAlign=Paint.Align.CENTER;typeface=Typeface.DEFAULT_BOLD }
@@ -156,8 +167,7 @@ class ShareImageRenderer(
             drawRect(24f,y,342f,1f,line);checkHeight()
         }
         y+=18
-        y+=drawText("Easy Trip",164f,y,90f,12f,primary,true)+7
-        y+=drawText("行程仅供参考 · 交通时间为估算",96f,y,250f,10f,muted)+25
+        y+=drawCenteredText("行程仅供参考，交通时间为估算",y,342f,10f,muted)+25
         checkHeight()
         val height=kotlin.math.ceil(y*scale).toInt()
         if (measureOnly) return@withContext ShareImage(output, 1080, height)
