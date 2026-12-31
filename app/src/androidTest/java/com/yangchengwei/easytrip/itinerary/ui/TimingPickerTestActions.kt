@@ -7,24 +7,23 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 
 fun ComposeTestRule.selectArrivalTime(hour: Int, minute: Int) {
     expandTimingIfNeeded()
-    require(minute == 0 || minute == 30)
     require(hour in 0..23)
-    onNodeWithTag(if (hour < 12) "arrival-period-am" else "arrival-period-pm").performClick()
-    onNodeWithTag("arrival-hour-picker").performSemanticsAction(SemanticsActions.SetProgress) { it((hour % 12 + 1).toFloat()) }
-    onNodeWithTag("arrival-minute-picker").performSemanticsAction(SemanticsActions.SetProgress) { it((minute / 30).toFloat()) }
+    require(minute in 0..59)
+    onNodeWithTag("arrival-hour-picker").performSemanticsAction(SemanticsActions.SetProgress) { it((hour + 1).toFloat()) }
+    onNodeWithTag("arrival-minute-picker").performSemanticsAction(SemanticsActions.SetProgress) { it(minute.toFloat()) }
 }
 
 fun ComposeTestRule.selectStayHours(hours: Int) {
     expandTimingIfNeeded()
-    val node = onNodeWithTag("stay-hours-picker")
-    // Navigate through the public accessibility action, including any legacy fractional entry.
-    node.performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
-    repeat(30) {
-        if (node.fetchSemanticsNode().config[SemanticsProperties.StateDescription] == hours.toString()) return
-        val action = node.fetchSemanticsNode().config[SemanticsActions.CustomActions].first()
-        runOnIdle { action.action() }
-    }
-    error("Stay hour $hours was not selectable")
+    require(hours in 0..23)
+    // Index 0 is "未设置", so hour h lives at h + 1.
+    onNodeWithTag("stay-hours-picker").performSemanticsAction(SemanticsActions.SetProgress) { it((hours + 1).toFloat()) }
+}
+
+fun ComposeTestRule.selectStayMinutes(minutes: Int) {
+    expandTimingIfNeeded()
+    require(minutes in 0..60)
+    onNodeWithTag("stay-minutes-picker").performSemanticsAction(SemanticsActions.SetProgress) { it(minutes.toFloat()) }
 }
 
 fun ComposeTestRule.assertArrivalTime(hour: Int, minute: Int) {

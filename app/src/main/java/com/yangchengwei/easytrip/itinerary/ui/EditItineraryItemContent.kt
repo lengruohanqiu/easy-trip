@@ -123,9 +123,7 @@ fun EditItineraryItemContent(
 private fun TimingSummary(draft: ItineraryEditDraft, expanded: Boolean, onToggle: () -> Unit) {
     val caret = if (expanded) "⌃" else "⌄"
     val arrival = "到达 ${draft.arrivalTimeText.ifBlank { "待定" }} $caret"
-    val stay = "停留 ${draft.stayMinutes?.let {
-        if (it % 60 == 0) "${it / 60}小时" else "${it}分钟"
-    } ?: "待定"} $caret"
+    val stay = "停留 ${draft.stayMinutes?.let(::formatStayHours) ?: "待定"} $caret"
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         if (maxWidth < 280.dp || LocalDensity.current.fontScale >= 1.5f) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
