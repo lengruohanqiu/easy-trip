@@ -209,7 +209,7 @@ private fun CustomTransportModeDialog(
     var overhead by remember { mutableStateOf("10") }
     var error by remember { mutableStateOf<String?>(null) }
 
-    val submit = {
+    val submit: () -> Unit = {
         val speedValue = speed.toDoubleOrNull()
         val overheadValue = overhead.toIntOrNull()
         when {
