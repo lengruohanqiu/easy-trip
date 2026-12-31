@@ -83,7 +83,7 @@ class ItineraryTimingPickerTest {
         compose.selectStayMinutes(30)
         assertEquals(90, draft.value.stayMinutes)
         compose.assertStayHours("1")
-        compose.onAllNodesWithText("停留 1.5 小时", substring = true).assertCountEquals(1)
+        compose.onAllNodesWithText("停留 1 小时 30 分", substring = true).assertCountEquals(1)
         compose.selectStayHours(2)
         assertEquals(150, draft.value.stayMinutes)
     }
@@ -97,7 +97,7 @@ class ItineraryTimingPickerTest {
         compose.assertStayHours("1")
         compose.onNodeWithTag("stay-minutes-picker")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "15"))
-        compose.onAllNodesWithText("停留 1.25 小时", substring = true).assertCountEquals(1)
+        compose.onAllNodesWithText("停留 1 小时 15 分", substring = true).assertCountEquals(1)
         compose.selectStayMinutes(0)
         assertEquals(60, draft.value.stayMinutes)
         compose.selectStayHours(0)
@@ -134,7 +134,7 @@ class ItineraryTimingPickerTest {
             val time = compose.onNodeWithTag("itinerary-arrival-$id", true).fetchSemanticsNode().boundsInRoot
             assertTrue("$badge must be above $time", badge.bottom <= time.top)
         }
-        compose.onAllNodesWithText("停留 1.5 小时", true).assertCountEquals(2)
+        compose.onAllNodesWithText("停留 1 小时 30 分", true).assertCountEquals(2)
     }
 
     @Test fun slidingWheelsChangesDraftWithoutKeyboard() {

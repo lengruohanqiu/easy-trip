@@ -4,12 +4,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StayDurationHoursTest {
-    @Test fun displaysHoursIncludingExistingFractionalValues() {
+    @Test fun displaysHoursAndMinutesIncludingExistingFractionalValues() {
         assertEquals("2 小时", formatStayHours(120))
-        assertEquals("1.5 小时", formatStayHours(90))
-        assertEquals("1.25 小时", formatStayHours(75))
+        assertEquals("1 小时 30 分", formatStayHours(90))
+        assertEquals("1 小时 15 分", formatStayHours(75))
         assertEquals("0 小时", formatStayHours(0))
-        assertEquals("0.02 小时", formatStayHours(1))
+        assertEquals("1 分钟", formatStayHours(1))
     }
     @Test fun offersWholeHoursAndPreservesHistoricalValuesWithoutDuplicates() {
         assertEquals(listOf<Int?>(null) + (0..24).map { it * 60 }, stayMinuteOptions(null))

@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -74,8 +75,10 @@ internal fun ItineraryTimingPickers(
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("到达时间（24 小时制）", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
-            Text("停留时长", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
+            Text("到达时间", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall,
+                textAlign = TextAlign.Center)
+            Text("停留时长", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall,
+                textAlign = TextAlign.Center)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
