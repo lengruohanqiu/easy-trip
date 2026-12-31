@@ -26,85 +26,100 @@ import org.junit.Test
 class ItineraryTimingPickerTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @Test fun compactPeriodControlAcceptsTouchesAboveAndBelowItsVisual() {
+    @Test fun twentyFourHourArrivalWheelsCoverTheWholeDay() {
         val draft = mutableStateOf(ItineraryEditDraft("item", "09:30", "120"))
         compose.setContent { EasyTripTheme {
             ItineraryTimingPickers(draft.value, { draft.value = draft.value.copy(arrivalTimeText = it) }, {})
         } }
-        compose.onNodeWithTag("arrival-period-pm").performTouchInput {
-            click(androidx.compose.ui.geometry.Offset(center.x, 1f))
-        }
-        compose.assertArrivalTime(21, 30)
-        compose.onNodeWithTag("arrival-period-am").performTouchInput {
-            click(androidx.compose.ui.geometry.Offset(center.x, height - 1f))
-        }
-        compose.assertArrivalTime(9, 30)
+        compose.onNodeWithTag("arrival-hour-picker").performSemanticsAction(SemanticsActions.SetProgress) { it(24f) }
+        compose.onNodeWithTag("arrival-minute-picker").performSemanticsAction(SemanticsActions.SetProgress) { it(45f) }
+        compose.assertArrivalTime(23, 45)
+        assertEquals(LocalTime.of(23, 45), draft.value.arrivalTime)
+        compose.onNodeWithTag("arrival-hour-picker").performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
+        compose.assertArrivalTime(0, 45)
+        compose.onNodeWithTag("arrival-hour-picker").performSemanticsAction(SemanticsActions.SetProgress) { it(13f) }
+        compose.assertArrivalTime(12, 45)
     }
 
-    @Test fun periodFilterPreservesMinutesAndSeparatesNoonFromMidnight() {
-        val draft = mutableStateOf(ItineraryEditDraft("item", "00:30", "75"))
+    @Test fun sixtiethArrivalMinuteCarriesIntoNextHour() {
+        val draft = mutableStateOf(ItineraryEditDraft("item", "09:30", "120"))
         compose.setContent { EasyTripTheme {
             ItineraryTimingPickers(draft.value, { draft.value = draft.value.copy(arrivalTimeText = it) }, {})
         } }
-        compose.onNodeWithTag("arrival-period-am").assertIsSelected()
-        compose.onNodeWithTag("arrival-period-pm").performClick().assertIsSelected()
-        compose.assertArrivalTime(12, 30)
-        assertEquals(LocalTime.of(12, 30), draft.value.arrivalTime)
-        assertEquals(75, draft.value.stayMinutes)
-        compose.onNodeWithTag("arrival-hour-picker").performSemanticsAction(SemanticsActions.SetProgress) { it(12f) }
-        compose.assertArrivalTime(23, 30)
-        compose.onNodeWithTag("arrival-period-am").performClick()
-        compose.assertArrivalTime(11, 30)
-        compose.onNodeWithTag("arrival-period-am").performClick()
-        assertEquals(LocalTime.of(11, 30), draft.value.arrivalTime)
-        compose.selectArrivalTime(9, 30)
-        compose.onNodeWithTag("arrival-period-pm").performClick()
-        compose.assertArrivalTime(21, 30)
+        compose.onNodeWithTag("arrival-minute-picker").performSemanticsAction(SemanticsActions.SetProgress) { it(60f) }
+        compose.assertArrivalTime(10, 0)
+        assertEquals(LocalTime.of(10, 0), draft.value.arrivalTime)
     }
 
-    @Test fun unsetTimeCanFilterWithoutWritingAndEditSessionResetsPeriod() {
+    @Test fun unsetTimeKeepsMinuteWheelDisabledAndEditSessionResets() {
         val draft = mutableStateOf(ItineraryEditDraft("item", "", "120"))
         var changes = 0
         compose.setContent { EasyTripTheme {
             ItineraryTimingPickers(draft.value, { changes++; draft.value = draft.value.copy(arrivalTimeText = it) }, {})
         } }
-        compose.onNodeWithTag("arrival-period-pm").performClick().assertIsSelected()
-        assertEquals(0, changes)
         assertNull(draft.value.arrivalTime)
         compose.onNodeWithTag("arrival-minute-picker").assertIsNotEnabled()
         compose.onNodeWithTag("arrival-hour-picker").performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
-        compose.assertArrivalTime(12, 0)
+        compose.assertArrivalTime(0, 0)
         compose.onNodeWithTag("arrival-hour-picker").performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
         assertNull(draft.value.arrivalTime)
-        compose.onNodeWithTag("arrival-period-pm").assertIsSelected()
-        compose.runOnIdle { draft.value = draft.value.copy(generation = 1) }
-        compose.onNodeWithTag("arrival-period-am").assertIsSelected()
         compose.runOnIdle { draft.value = draft.value.copy(itemId = "other", arrivalTimeText = "18:30") }
-        compose.onNodeWithTag("arrival-period-pm").assertIsSelected()
         compose.assertArrivalTime(18, 30)
         compose.runOnIdle { draft.value = draft.value.copy(isSaving = true) }
-        listOf("arrival-period-am", "arrival-period-pm").forEach { tag ->
-            compose.onNodeWithTag(tag).assertIsNotEnabled().performClick()
+        listOf("arrival-hour-picker", "arrival-minute-picker", "stay-hours-picker", "stay-minutes-picker").forEach { tag ->
+            compose.onNodeWithTag(tag).assertIsNotEnabled()
         }
         assertEquals(LocalTime.of(18, 30), draft.value.arrivalTime)
     }
 
-    @Test fun narrowLargeFontPeriodControlsRemainReachableAndWheelsAlign() {
+    @Test fun stayHoursAndMinutesCombineIntoTotalMinutesAndSummary() {
+        val draft = mutableStateOf(ItineraryEditDraft("item", "09:30", ""))
+        compose.setContent { EasyTripTheme {
+            EditItineraryItemContent(draft.value, { draft.value = draft.value.copy(arrivalTimeText = it) },
+                { draft.value = draft.value.copy(stayMinutesText = it) }, onSave = {}, onCancel = {})
+        } }
+        compose.selectStayHours(1)
+        assertEquals(60, draft.value.stayMinutes)
+        compose.selectStayMinutes(30)
+        assertEquals(90, draft.value.stayMinutes)
+        compose.assertStayHours("1")
+        compose.onAllNodesWithText("停留 1.5 小时", substring = true).assertCountEquals(1)
+        compose.selectStayHours(2)
+        assertEquals(150, draft.value.stayMinutes)
+    }
+
+    @Test fun historicalStayMinutesAreSplitIntoHoursAndMinutes() {
+        val draft = mutableStateOf(ItineraryEditDraft("item", "09:30", "75"))
+        compose.setContent { EasyTripTheme {
+            EditItineraryItemContent(draft.value, { draft.value = draft.value.copy(arrivalTimeText = it) },
+                { draft.value = draft.value.copy(stayMinutesText = it) }, onSave = {}, onCancel = {})
+        } }
+        compose.assertStayHours("1")
+        compose.onNodeWithTag("stay-minutes-picker")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "15"))
+        compose.onAllNodesWithText("停留 1.25 小时", substring = true).assertCountEquals(1)
+        compose.selectStayMinutes(0)
+        assertEquals(60, draft.value.stayMinutes)
+        compose.selectStayHours(0)
+        assertEquals(0, draft.value.stayMinutes)
+        compose.onNodeWithTag("stay-hours-picker").performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
+        assertNull(draft.value.stayMinutes)
+    }
+
+    @Test fun narrowLargeFontWheelsRemainAligned() {
         val draft = mutableStateOf(ItineraryEditDraft("item", "09:30", "120"))
         compose.setContent { CompositionLocalProvider(LocalDensity provides Density(1f, 2f)) { EasyTripTheme {
             Column(Modifier.width(280.dp)) {
                 ItineraryTimingPickers(draft.value, { draft.value = draft.value.copy(arrivalTimeText = it) }, {})
             }
         } } }
-        compose.onNodeWithTag("arrival-period-pm").assertIsDisplayed().performClick()
-        compose.assertArrivalTime(21, 30)
-        val am = compose.onNodeWithTag("arrival-period-am").fetchSemanticsNode().boundsInRoot
-        val pm = compose.onNodeWithTag("arrival-period-pm").fetchSemanticsNode().boundsInRoot
-        assertTrue(am.right <= pm.left)
         val hour = compose.onNodeWithTag("arrival-hour-picker").fetchSemanticsNode().boundsInRoot
-        val stay = compose.onNodeWithTag("stay-hours-picker").fetchSemanticsNode().boundsInRoot
-        assertEquals(hour.top, stay.top, 1f)
-        assertTrue(pm.right <= stay.left)
+        val minute = compose.onNodeWithTag("arrival-minute-picker").fetchSemanticsNode().boundsInRoot
+        val stayHour = compose.onNodeWithTag("stay-hours-picker").fetchSemanticsNode().boundsInRoot
+        val stayMinute = compose.onNodeWithTag("stay-minutes-picker").fetchSemanticsNode().boundsInRoot
+        assertEquals(hour.top, stayHour.top, 1f)
+        assertEquals(minute.top, stayMinute.top, 1f)
+        assertTrue(minute.right <= stayHour.left)
         saveEvidence("itinerary-time-wheel-large-font.png")
     }
 
@@ -122,7 +137,7 @@ class ItineraryTimingPickerTest {
         compose.onAllNodesWithText("停留 1.5 小时", true).assertCountEquals(2)
     }
 
-    @Test fun slidingArrivalAndStayWheelsChangesDraftWithoutKeyboard() {
+    @Test fun slidingWheelsChangesDraftWithoutKeyboard() {
         val draft = mutableStateOf(ItineraryEditDraft("item", "09:30", "120"))
         compose.setContent { EasyTripTheme {
             EditItineraryItemContent(draft.value, { draft.value = draft.value.copy(arrivalTimeText = it) },
@@ -137,10 +152,8 @@ class ItineraryTimingPickerTest {
                 end = androidx.compose.ui.geometry.Offset(center.x, height * 0.85f), durationMillis = 500)
         }
         compose.waitUntil(5_000) { draft.value.arrivalTime?.minute != oldMinute }
-        assertEquals(0, draft.value.arrivalTime!!.minute % 30)
         compose.onNodeWithTag("stay-hours-picker").performTouchInput { swipeUp(durationMillis = 500) }
         compose.waitUntil(5_000) { draft.value.stayMinutes != 120 }
-        assertEquals(0, draft.value.stayMinutes!! % 60)
         compose.onNodeWithTag("arrival-hour-picker").assert(SemanticsMatcher.keyNotDefined(SemanticsActions.SetText))
         compose.onNodeWithTag("stay-hours-picker").assert(SemanticsMatcher.keyNotDefined(SemanticsActions.SetText))
         compose.runOnIdle {
@@ -148,48 +161,21 @@ class ItineraryTimingPickerTest {
         }
     }
 
-    @Test fun historicalMinutesSurviveArrivalEditsAndRemainSelectable() {
+    @Test fun arrivalEditsDoNotChangeStayAndViceVersa() {
         val draft = mutableStateOf(ItineraryEditDraft("item", "09:30", "75"))
         var saved: ItineraryEditDraft? = null
         compose.setContent { EasyTripTheme {
             EditItineraryItemContent(draft.value, { draft.value = draft.value.copy(arrivalTimeText = it) },
                 { draft.value = draft.value.copy(stayMinutesText = it) }, onSave = { saved = draft.value }, onCancel = {})
         } }
-        compose.assertStayHours("1.25")
-        compose.selectArrivalTime(14, 30)
-        compose.onNodeWithText("保存").performClick()
-        assertEquals(75, saved?.stayMinutes)
-        assertEquals(LocalTime.of(14, 30), saved?.arrivalTime)
-        compose.selectStayHours(2)
-        assertEquals(120, draft.value.stayMinutes)
-        // The historical 1.25 h entry remains between 1 h and 2 h.
-        val decrease = compose.onNodeWithTag("stay-hours-picker").fetchSemanticsNode().config[SemanticsActions.CustomActions].last()
-        compose.runOnIdle { decrease.action() }
-        compose.assertStayHours("1.25")
+        compose.selectArrivalTime(14, 45)
         assertEquals(75, draft.value.stayMinutes)
-    }
-
-    @Test fun historicalArrivalMinuteRemainsSelectableAfterHourAndMinuteChanges() {
-        val draft = mutableStateOf(ItineraryEditDraft("item", "09:40", "75"))
-        var saved: ItineraryEditDraft? = null
-        compose.setContent { EasyTripTheme {
-            EditItineraryItemContent(draft.value, { draft.value = draft.value.copy(arrivalTimeText = it) },
-                { draft.value = draft.value.copy(stayMinutesText = it) }, onSave = { saved = draft.value }, onCancel = {})
-        } }
-        compose.expandTimingIfNeeded()
-        compose.onNodeWithTag("arrival-period-pm").performClick().assertIsSelected()
-        compose.assertArrivalTime(21, 40)
-        compose.onNodeWithTag("arrival-hour-picker").performSemanticsAction(SemanticsActions.SetProgress) { it(11f) }
-        compose.assertArrivalTime(22, 40)
-        compose.onNodeWithTag("arrival-period-am").performClick().assertIsSelected()
-        compose.assertArrivalTime(10, 40)
-        compose.onNodeWithTag("arrival-minute-picker").performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
-        compose.assertArrivalTime(10, 0)
-        compose.onNodeWithTag("arrival-minute-picker").performSemanticsAction(SemanticsActions.SetProgress) { it(2f) }
-        compose.assertArrivalTime(10, 40)
+        compose.selectStayMinutes(20)
+        assertEquals(LocalTime.of(14, 45), draft.value.arrivalTime)
+        assertEquals(80, draft.value.stayMinutes)
         compose.onNodeWithText("保存").performClick()
-        assertEquals(LocalTime.of(10, 40), saved?.arrivalTime)
-        assertEquals(75, saved?.stayMinutes)
+        assertEquals(LocalTime.of(14, 45), saved?.arrivalTime)
+        assertEquals(80, saved?.stayMinutes)
     }
 
     @Test fun unsetAndMidnightAndSavingAreDistinct() {
@@ -209,7 +195,7 @@ class ItineraryTimingPickerTest {
         assertNull(draft.value.arrivalTime)
         assertNull(draft.value.stayMinutes)
         compose.runOnIdle { draft.value = draft.value.copy(isSaving = true) }
-        listOf("arrival-hour-picker", "arrival-minute-picker", "stay-hours-picker").forEach { tag ->
+        listOf("arrival-hour-picker", "arrival-minute-picker", "stay-hours-picker", "stay-minutes-picker").forEach { tag ->
             compose.onNodeWithTag(tag).assertIsNotEnabled()
             compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.SetProgress) { assertFalse(it(2f)) }
         }
@@ -236,10 +222,7 @@ class ItineraryTimingPickerTest {
                 onScheduleAgain = {}, onSave = {}, onCancel = {})
         } } }
         compose.expandTimingIfNeeded()
-        listOf("am", "pm").forEach { period ->
-            compose.onNodeWithTag("arrival-period-$period").performClick()
-            saveEvidence("itinerary-time-wheel-$period.png")
-        }
+        saveEvidence("itinerary-time-wheel-24h.png")
         compose.onNodeWithTag("arrival-hour-picker").performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
         saveEvidence("itinerary-time-wheel-unset.png")
     }
