@@ -22,13 +22,15 @@ jobs:
 
       - name: Configure fixed debug signing and AMap API key
         env:
-          AMAP_API_KEY: ${{ secrets.AMAP_API_KEY }}
+          AMAP_API_KEY_RAW: ${{ secrets.AMAP_API_KEY }}
         run: |
+          AMAP_API_KEY="$(printf '%s' "$AMAP_API_KEY_RAW" | tr -d '[:space:]')"
           if [ -z "$AMAP_API_KEY" ]; then
             echo "::error::Missing AMAP_API_KEY secret. Add it in Settings -> Secrets and variables -> Actions."
             exit 1
           fi
           printf 'AMAP_API_KEY=%s\n' "$AMAP_API_KEY" > local.properties
+          echo "AMAP_API_KEY length: ${#AMAP_API_KEY} prefix: ${AMAP_API_KEY:0:4} suffix: ${AMAP_API_KEY: -4}"
           mkdir -p "$HOME/.android"
           cp -f ci/debug.keystore "$HOME/.android/debug.keystore"
           keytool -list -v -keystore "$HOME/.android/debug.keystore" \
@@ -51,6 +53,18 @@ jobs:
 
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
+
+      - name: Verify APK signature and embedded AMap key
+        run: |
+          echo "=== APK actual SHA-1 ==="
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs \
+            app/build/outputs/apk/debug/app-debug.apk | grep -i 'SHA-1 digest'
+          echo "=== Embedded AMap key ==="
+          APK_KEY="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump xmltree \
+            app/build/outputs/apk/debug/app-debug.apk AndroidManifest.xml \
+            | grep -A1 'com.amap.api.v2.apikey' | tail -1 \
+            | sed -E 's/.*"([^"]*)".*/\1/')"
+          echo "embedded key length: ${#APK_KEY} prefix: ${APK_KEY:0:4} suffix: ${APK_KEY: -4}"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
