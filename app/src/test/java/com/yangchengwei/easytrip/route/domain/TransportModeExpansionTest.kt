@@ -73,6 +73,7 @@ class TransportModeExpansionTest {
             destination = GeoPoint(31.2304, 121.4737),
             originCity = "010", destinationCity = "021",
             recommendedMode = TransportMode.HIGH_SPEED_RAIL,
+            selectedMode = null,
         )
         val outcome = DataSourceRoutePlanner(source).plan(leg)
         assertTrue(outcome is RoutePlanOutcome.Success)
